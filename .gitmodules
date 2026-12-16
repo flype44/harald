@@ -1,0 +1,6 @@
+[submodule "external/emu68-common"]
+	path = external/emu68-common
+	url = https://github.com/rondoval/emu68-common.git
+[submodule "external/hid-parser"]
+	path = external/hid-parser
+	url = https://github.com/rondoval/hid-parser.git

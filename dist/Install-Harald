@@ -1,0 +1,340 @@
+; Harald - Installer
+; Commodore Installer script. Run from a Shell:  Installer Install-Harald
+;
+; Installs (into the running system):
+;   harald.library                 -> LIBS:
+;   the commands                   -> C:
+;   the services                   -> DEVS:Harald/Services/
+;   btuart.device                  -> DEVS:Harald/Transports/       (asked; the Pi's built-in chip)
+;   the controllers' firmware      -> DEVS:Firmware/
+;   the Prefs program (Harald)     -> SYS:Prefs/
+;   the AHI driver and its mode    -> DEVS:AHI/, DEVS:AudioModes/   (only if DEVS:AHI exists)
+;   the SDK (headers, FD file)     -> a drawer you choose           (optional)
+; and optionally adds a start command to S:User-Startup.
+; Nothing else is written. DEVS:Harald/bonds (the pairings) is never touched.
+
+(set #product "Harald")
+
+; S:User-Startup block marker. (startup) finds its own ";BEGIN <name>"/";END <name>" pair by
+; this string, so it must stay the same from release to release.
+(set #startupname "Harald")
+
+; getversion packs the version in the high 16 bits.
+(set #os32 (* 47 65536))        ; exec.library 47 is AmigaOS 3.2
+(set #installer43 (* 43 65536)) ; Installer 43
+
+;==========================================================================
+; Installer version gate. An Installer too old to know @installer-version
+; evaluates it as 0 and stops here too, which is what we want.
+;==========================================================================
+(if (< @installer-version #installer43)
+    (abort #product " needs Installer 43.3 or newer; this one is older.\n\n"
+           "Installer 43.3 is freely distributable and is on Aminet as "
+           "util/misc/Installer-43_3.lha. Start this script with that one.\n\n"
+           "Nothing has been installed.")
+)
+
+;==========================================================================
+; Helper procedures
+;==========================================================================
+
+; P_verstr - "version.revision" text of a getversion result.
+(procedure P_verstr #vs_ver
+    (cat (shiftright #vs_ver 16) "." (BITAND #vs_ver 65535))
+)
+
+; P_copyver - install one of Harald's own programs (library, device, command, service).
+; A newer one in the archive replaces the installed one. At the same version the checksum
+; decides: an identical file is kept, a different one is replaced without asking, because
+; test builds and the archives for the three processors carry the same version. Only an
+; installed file NEWER than the archive's asks first. getversion gives 0 for a missing file,
+; so a first install always copies. (optional "force") clears a delete-protected file.
+(procedure P_copyver #cv_src #cv_destdir #cv_name #cv_help
+    (set #cv_dest (tackon #cv_destdir #cv_name))
+    (set #cv_do 1)
+    (if (exists #cv_dest (noreq))
+        (
+            (set #cv_have (getversion #cv_dest))
+            (set #cv_new (getversion #cv_src))
+            (if (> #cv_have #cv_new)
+                (set #cv_do
+                    (askbool
+                        (prompt "The installed " #cv_name " is newer than the one in this "
+                                "archive:\n\n"
+                                "  installed: " (P_verstr #cv_have) " in " #cv_destdir "\n"
+                                "  this archive: " (P_verstr #cv_new) "\n\n"
+                                "Replace it with the older version?")
+                        (help #cv_help @copylib-help)
+                        (default 0)
+                    )
+                )
+                (if (AND (= #cv_have #cv_new) (= (getsum #cv_dest) (getsum #cv_src)))
+                    (set #cv_do 0)
+                )
+            )
+        )
+    )
+    (if #cv_do
+        (copyfiles
+            (prompt "Installing " #cv_name " into " #cv_destdir)
+            (help #cv_help @copyfiles-help)
+            (source #cv_src)
+            (dest #cv_destdir)
+            (optional "force")
+        )
+    )
+)
+
+;==========================================================================
+; What the machine has. Missing pieces are reported, not refused: they can be
+; added later. #notes collects the reports and is shown once.
+;==========================================================================
+(set #notes "")
+
+(if (< (getversion "exec.library" (resident)) #os32)
+    (set #notes (cat #notes "- Harald is made for AmigaOS 3.2. This system is older.\n"))
+)
+
+; database "cpu" gives "68020", "68040" and so on; 0 when it is not a number.
+(set #cpu (database "cpu"))
+(if (AND (> #cpu 0) (< #cpu 68020))
+    (set #notes (cat #notes "- Harald needs a 68020 or better. This is a " #cpu ".\n"))
+)
+
+; Neptune is the transport for USB adapters. It may sit in the ROM, in which case it is resident.
+(set #neptune (OR (> (getversion "LIBS:neptune.library") 0)
+                  (> (getversion "neptune.library" (resident)) 0)))
+(if (NOT #neptune)
+    (set #notes (cat #notes "- The Neptune USB stack is not installed. Without it and its "
+                            "bthci.usbclass no USB adapter appears.\n"))
+    (if (AND (> (getversion "LIBS:neptune.library") 0)
+             (= (exists "DEVS:USBClasses/bthci.usbclass" (noreq)) 0))
+        (set #notes (cat #notes "- DEVS:USBClasses/bthci.usbclass is not there. Neptune needs "
+                                "it to find the adapter. Ignore this if your Neptune is in "
+                                "the ROM.\n"))
+    )
+)
+
+(if (= (exists "LIBS:muimaster.library" (noreq)) 0)
+    (set #notes (cat #notes "- MUI is not installed. The Harald Prefs program needs MUI 3.8 "
+                            "or newer; the rest runs without it.\n"))
+)
+
+(welcome #product " is a wireless stack: it pairs with keyboards, mice and "
+         "headphones through a USB adapter or the wireless chip of a Raspberry Pi 4 "
+         "or CM4.\n\n"
+         "It needs AmigaOS 3.2 and a 68020 or better; a USB adapter also needs the "
+         "Neptune USB stack.")
+
+(if (<> #notes "")
+    (message "Please note:\n\n" #notes "\n"
+             "You can go on and add these later."
+             (all))
+)
+
+; A running stack has its files open: stop it first so they can be replaced.
+(if (exists "C:Harald" (noreq))
+    (if (askbool
+            (prompt "Harald is already installed.\n\n"
+                    "Stop it now, so its files can be replaced? It starts again at the "
+                    "next boot, or with C:Harald start.")
+            (help "A running stack keeps harald.library and the services in use. "
+                  "Stopping it ends your wireless connections for now. Your pairings are "
+                  "kept.")
+            (default 1))
+        (run "C:Harald >NIL: stop" (safe))
+    )
+)
+
+;==========================================================================
+; harald.library -> LIBS:
+;==========================================================================
+(complete 10)
+(P_copyver "LIBS/harald.library" "LIBS:" "harald.library" "")
+
+;==========================================================================
+; The commands -> C:
+;==========================================================================
+(complete 25)
+(foreach "C" "#?"
+    (P_copyver (tackon "C" @each-name) "C:" @each-name
+        (cat  "These commands run and inspect the stack:\n\n"
+              "  harald start     - start the stack and its services\n"
+              "  harald stop      - stop them\n"
+              "  harald list      - list the adapters and devices\n"
+              "  harald pair      - pair with a device from the Shell\n"
+              "  harald services  - show what a device offers\n"
+              "  harald gatt      - show an LE device's services\n"
+              "  harald trace     - record the traffic to a file, for a bug report\n\n")
+    )
+)
+
+;==========================================================================
+; The services -> DEVS:Harald/Services/   (harald start runs everything in it)
+;==========================================================================
+(complete 40)
+(makedir "DEVS:Harald" (prompt "Creating DEVS:Harald") (help @makedir-help))
+(makedir "DEVS:Harald/Services" (prompt "Creating DEVS:Harald/Services") (help @makedir-help))
+(foreach "DEVS/Harald/Services" "#?"
+    (P_copyver (tackon "DEVS/Harald/Services" @each-name) "DEVS:Harald/Services" @each-name
+        (cat  "harald start runs every program in this drawer:\n\n"
+              "  HaraldHID    - keyboards and mice\n"
+              "  HaraldAgent  - asks you what a pairing needs asked\n"
+              "  HaraldAudio  - sound to headphones and speakers\n\n")
+    )
+)
+
+;==========================================================================
+; btuart.device -> DEVS:Harald/Transports/   (harald start loads every transport in it)
+;==========================================================================
+(complete 45)
+(if (askbool
+        (prompt "Install the driver for the built-in wireless chip?\n\n"
+                "btuart.device runs the chip on a Raspberry Pi 4 or CM4 under Emu68 "
+                "(PiStorm). Say No on any other machine.")
+        (help "With btuart.device in DEVS:Harald/Transports the Pi's own chip appears as "
+              "an adapter, beside any USB adapter. On a machine without the chip it finds "
+              "nothing to run.")
+        (default 1))
+    (
+        (makedir "DEVS:Harald/Transports" (prompt "Creating DEVS:Harald/Transports")
+                 (help @makedir-help))
+        (P_copyver "DEVS/Harald/Transports/btuart.device" "DEVS:Harald/Transports"
+                   "btuart.device" "")
+    )
+)
+
+;==========================================================================
+; The controllers' firmware -> DEVS:Firmware/
+; Their makers' files, passed on unchanged; the licences stay in the archive's Firmware drawer.
+;==========================================================================
+(complete 50)
+(makedir "DEVS:Firmware" (prompt "Creating DEVS:Firmware") (help @makedir-help))
+(copyfiles
+    (prompt "Installing the controllers' firmware into DEVS:Firmware/")
+    (help "A controller needs its maker's firmware before it can be used:\n\n"
+          "  BCM4345C0.hcd, BCM4345C5.hcd   - the built-in chip of the Raspberry Pi 4 "
+          "and CM4\n"
+          "  BCM43430A1.hcd, BCM43430B0.hcd - the built-in chip of the Raspberry Pi 3 and "
+          "Zero 2 W, which Harald does not drive yet\n"
+          "  rtl8761#?_fw.bin, rtl8761#?_config.bin - Realtek RTL8761A, BU and CU USB "
+          "adapters\n\n"
+          "These files are not part of Harald. Their licences are in the Firmware drawer "
+          "of this archive.\n\n" @copyfiles-help)
+    (source "Firmware")
+    (dest "DEVS:Firmware")
+    (pattern "#?.(hcd|bin)")
+    (confirm "expert")
+)
+
+;==========================================================================
+; The Prefs program, with its icon -> SYS:Prefs/
+;==========================================================================
+(complete 55)
+(P_copyver "Prefs/Harald" "SYS:Prefs" "Harald"
+    (cat "Harald in SYS:Prefs shows the adapter and the devices, and searches, pairs, "
+         "connects and forgets. It needs MUI 3.8 or newer.\n\n"))
+; The icon has no version. One that is there stays: it may have been moved or changed.
+(if (= (exists "SYS:Prefs/Harald.info" (noreq)) 0)
+    (copyfiles
+        (prompt "Installing the Prefs program's icon into SYS:Prefs/")
+        (help @copyfiles-help)
+        (source "Prefs/Harald.info")
+        (dest "SYS:Prefs")
+    )
+)
+
+;==========================================================================
+; The AHI driver and its mode, only where AHI is installed
+;==========================================================================
+(complete 65)
+(if (= (exists "DEVS:AHI" (noreq)) 2)
+    (
+        (P_copyver "DEVS/AHI/harald.audio" "DEVS:AHI" "harald.audio"
+            (cat "With this driver AHI gets the mode 'Harald:HiFi 16 bit stereo++'. "
+                 "A program that plays through it is heard on your headphones.\n\n"))
+        (makedir "DEVS:AudioModes" (prompt "Creating DEVS:AudioModes") (help @makedir-help))
+        (copyfiles
+            (prompt "Installing the AHI mode file HARALD into DEVS:AudioModes/")
+            (help @copyfiles-help)
+            (source "DEVS/AudioModes/HARALD")
+            (dest "DEVS:AudioModes")
+        )
+    )
+    (message "AHI is not installed (there is no DEVS:AHI), so the sound driver "
+             "was not installed.\n\n"
+             "Install AHI, then run this installer again to add it."
+             (all))
+)
+
+;==========================================================================
+; The SDK, for programmers (optional)
+;==========================================================================
+(complete 75)
+(if (askbool
+        (prompt "Install the SDK?\n\n"
+                "It holds the headers and the FD file of harald.library, for programmers. "
+                "Most people do not need it.")
+        (help "The SDK goes into a drawer called HaraldSDK. You choose where in the next "
+              "step. Nothing else on your system uses it.")
+        (default 0))
+    (
+        (set #sdkparent
+            (askdir
+                (prompt "Which drawer should get the HaraldSDK drawer?")
+                (help "The headers and the FD file go into a new drawer called HaraldSDK "
+                      "inside the one you choose.")
+                (default "SYS:")
+            ))
+        (set #sdkdir (tackon #sdkparent "HaraldSDK"))
+        (makedir #sdkdir (prompt "Creating " #sdkdir) (help @makedir-help))
+        (copyfiles
+            (prompt "Copying the SDK into " #sdkdir)
+            (help @copyfiles-help)
+            (source "SDK")
+            (dest #sdkdir)
+            (all)
+        )
+    )
+)
+
+;==========================================================================
+; Start at boot (optional)
+;==========================================================================
+(complete 90)
+(set #startup-prompt "Add the Harald start command to S:User-Startup?")
+(set #startup-text
+    (cat "The line C:Harald start starts the stack and its services at every boot. "
+         "Without it you start Harald yourself with harald start, or from the Prefs "
+         "program.\n\n"
+         "Neptune's own start line must come before it: the adapter has to be there "
+         "when Harald starts. If you add Neptune's line later, move this one below it.")
+)
+; (startup) asks by itself at the Expert level only. Below it the question is asked here;
+; a Novice is not asked anything and gets the line.
+(if (if (= @user-level 2)
+        1
+        (askbool
+            (prompt #startup-prompt)
+            (help #startup-text)
+            (default 1)
+        )
+    )
+    (startup #startupname
+        (prompt #startup-prompt)
+        (help #startup-text "\n\n" @startup-help)
+        ; AmigaDOS takes a redirection only straight after the command name.
+        (command "C:Harald >NIL: start\n")
+    )
+)
+
+;==========================================================================
+; Done
+;==========================================================================
+(complete 100)
+(message #product " has been installed.\n\n"
+         "Reboot, so that the new library is used. Then open Harald in SYS:Prefs, "
+         "press Search and pair your device.\n\n"
+         "Read Harald.readme for the details and for what to delete to remove Harald again."
+         (all))
+(exit (quiet))

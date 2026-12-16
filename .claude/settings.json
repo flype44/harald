@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Grep|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/clean-room.py --hid",
+            "statusMessage": "Harald clean-room check"
+          }
+        ]
+      }
+    ]
+  }
+}

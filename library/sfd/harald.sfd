@@ -1,0 +1,42 @@
+==id $Id: harald.sfd 0.1 $
+* "harald.library"
+==base _HaraldBase
+==basetype struct Library *
+==libname harald.library
+==bias 30
+==public
+==include <exec/types.h>
+==include <exec/ports.h>
+==include <libraries/harald.h>
+LONG HaraldStartStack() ()
+LONG HaraldStopStack() ()
+HaraldHandle HaraldOpenSession(struct MsgPort *eventPort) (A0)
+VOID HaraldCloseSession(HaraldHandle session) (D0)
+LONG HaraldGetAdapters(HaraldHandle session, HaraldHandle *adapters, ULONG max) (D0,A0,D1)
+LONG HaraldGetAdapterInfo(HaraldHandle adapter, struct HaraldAdapterInfo *info, ULONG size) (D0,A0,D1)
+LONG HaraldStartDiscovery(HaraldHandle session, HaraldHandle adapter, ULONG kinds) (D0,D1,D2)
+LONG HaraldStopDiscovery(HaraldHandle session, HaraldHandle adapter) (D0,D1)
+LONG HaraldGetDeviceInfo(HaraldHandle device, struct HaraldDeviceInfo *info, ULONG size) (D0,A0,D1)
+LONG HaraldSetTrace(CONST_STRPTR file) (A0)
+LONG HaraldGetDevices(HaraldHandle session, HaraldHandle *devices, ULONG max) (D0,A0,D1)
+HaraldHandle HaraldFindDevice(HaraldHandle session, HaraldHandle adapter, const UBYTE *address) (D0,D1,A0)
+LONG HaraldRegisterAgent(HaraldHandle session) (D0)
+LONG HaraldPair(HaraldHandle session, HaraldHandle device) (D0,D1)
+LONG HaraldAnswerPairing(HaraldHandle session, HaraldHandle device, LONG accept, ULONG number, CONST_STRPTR pin) (D0,D1,D2,D3,A0)
+LONG HaraldForget(HaraldHandle session, HaraldHandle device) (D0,D1)
+LONG HaraldWatchService(HaraldHandle session, const struct HaraldUUID *service) (D0,A0)
+LONG HaraldQueryServices(HaraldHandle session, HaraldHandle device, const struct HaraldUUID *service) (D0,D1,A0)
+LONG HaraldGetServices(HaraldHandle session, LONG request, UBYTE *data, ULONG size) (D0,D1,A0,D2)
+LONG HaraldOpenChannel(HaraldHandle session, HaraldHandle device, const struct HaraldChannelSpec *spec) (D0,D1,A0)
+LONG HaraldListen(HaraldHandle session, const struct HaraldChannelSpec *spec) (D0,A0)
+LONG HaraldSend(HaraldHandle channel, const UBYTE *data, ULONG length) (D0,A0,D1)
+LONG HaraldCloseChannel(HaraldHandle channel) (D0)
+LONG HaraldSetDeviceData(HaraldHandle session, HaraldHandle device, ULONG tag, const UBYTE *data, ULONG length) (D0,D1,D2,A0,D3)
+LONG HaraldGetDeviceData(HaraldHandle session, HaraldHandle device, ULONG tag, UBYTE *data, ULONG size) (D0,D1,D2,A0,D3)
+LONG HaraldGattRequest(HaraldHandle session, HaraldHandle device, const struct HaraldGattRequest *request) (D0,D1,A0)
+LONG HaraldGattNotify(HaraldHandle session, HaraldHandle device, ULONG first, ULONG last) (D0,D1,D2,D3)
+LONG HaraldConnect(HaraldHandle session, HaraldHandle device) (D0,D1)
+LONG HaraldDisconnect(HaraldHandle session, HaraldHandle device) (D0,D1)
+LONG HaraldPublishService(HaraldHandle session, const UBYTE *record, ULONG length) (D0,A0,D1)
+LONG HaraldWithdrawService(HaraldHandle session, LONG service) (D0,D1)
+==end

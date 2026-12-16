@@ -1,0 +1,101 @@
+name: Bug report
+description: Report a problem with Harald, one of its services or the Prefs program
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a bug! Wireless problems depend a lot on
+        the adapter and on the device at the other end, so please fill in the version
+        and hardware fields. A trace is the single most useful thing you can attach.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the problem and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What you did, in order, leading up to the problem.
+      placeholder: |
+        1. Started the stack with ...
+        2. Opened the Harald Prefs program and ...
+        3. ...
+    validations:
+      required: true
+
+  - type: input
+    id: harald-version
+    attributes:
+      label: Harald version
+      description: Shown by `Version LIBS:harald.library FULL`.
+      placeholder: "0.1"
+    validations:
+      required: true
+
+  - type: input
+    id: os-version
+    attributes:
+      label: AmigaOS / Kickstart version
+      placeholder: "AmigaOS 3.2.2"
+    validations:
+      required: true
+
+  - type: input
+    id: hardware
+    attributes:
+      label: Machine / accelerator
+      description: Amiga model and any accelerator. Include the Emu68 version if applicable.
+      placeholder: "A1200 + PiStorm32-lite with a CM4 (Emu68 1.1), or A4000 + ..."
+    validations:
+      required: true
+
+  - type: input
+    id: adapter
+    attributes:
+      label: Wireless adapter
+      description: |
+        The line `harald list` prints for the adapter. For a USB adapter also the
+        versions of Neptune and of its host-controller driver.
+      placeholder: "bthci.device unit 0, Realtek RTL8761B, Neptune 6.5, xhci.device 6.9"
+    validations:
+      required: true
+
+  - type: input
+    id: remote-device
+    attributes:
+      label: The device at the other end
+      description: Maker and model of the keyboard, mouse, headphones or phone, and whether it is Classic or LE if you know.
+      placeholder: "Sony ULT WEAR headphones"
+    validations:
+      required: false
+
+  - type: textarea
+    id: log
+    attributes:
+      label: Trace or log
+      description: |
+        A trace of what the stack sent and received: `harald trace RAM:harald.trace`,
+        repeat the problem, `harald trace OFF`, then attach the file. The log the
+        Prefs program shows ("Save log...") helps too. Text pasted here is formatted
+        as code.
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: I am using the latest available release (or a current build of `main`).
+          required: false
+        - label: A trace holds the keys of a pairing made while it ran. I have not attached one that covers a pairing I still use.
+          required: false

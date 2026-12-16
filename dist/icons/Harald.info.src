@@ -1,0 +1,3 @@
+TYPE  = TOOL
+# the MUI program swaps to this size itself when started with less
+STACK = 32768

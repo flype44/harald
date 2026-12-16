@@ -1,0 +1,3 @@
+# <file>:<function> <ceiling> <reason>
+# A function over the limit of 10 needs an entry, at most 15, with its reason.
+core/l2cap.c:l2cap_command 13 the signalling dispatcher, one case a command

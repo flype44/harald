@@ -1,0 +1,82 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  # One archive per CPU, three in all, without the debug log. The CPU/FPU pairing matches
+  # build.sh: a 68020 build is soft-float (an 020 usually has no FPU), the others use the
+  # FPU.
+  package:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        cpu: ["68020", "68040", "68060"]
+        include:
+          - cpu: "68020"
+            fpu: soft
+          - cpu: "68040"
+            fpu: hard
+          - cpu: "68060"
+            fpu: hard
+
+    steps:
+      - name: Checkout (with submodules)
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      # Build and stage through the shared container wrapper (the same
+      # scripts/docker-build.sh build.sh uses), then scripts/package.sh makes the archive
+      # from ./install, dist/ and firmware/ and checks that nothing the Installer needs
+      # is missing.
+      - name: Build and package (${{ matrix.cpu }})
+        run: |
+          ./scripts/docker-build.sh
+          ./scripts/docker-build.sh --target install
+          ./scripts/package.sh
+        env:
+          HARALD_CONFIGURE_ARGS: >-
+            -DEMU68_DEBUG_BACKEND=off
+            -DM68K_CPU=${{ matrix.cpu }}
+            -DM68K_FPU=${{ matrix.fpu }}
+
+      # Each matrix leg runs on its own runner, so the archives reach the release job
+      # through artifacts, and an artifact's name must be unique within the run: hence
+      # the CPU in it. Each leg's build directory holds exactly one .lha, and
+      # the glob keeps the version and the date out of here.
+      - name: Upload archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: lha-${{ matrix.cpu }}
+          path: build/Harald-*.lha
+          if-no-files-found: error
+
+  release:
+    runs-on: ubuntu-latest
+    needs: package
+
+    steps:
+      # Collect the three archives. `pattern` selects them by artifact name, and
+      # `merge-multiple` puts them flat into archives/ instead of one drawer per artifact.
+      # Nothing collides: the CPU is in each archive's name.
+      - name: Download all archives
+        uses: actions/download-artifact@v8
+        with:
+          path: archives
+          pattern: lha-*
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          name: "Harald ${{ github.ref_name }}"
+          files: archives/Harald-*.lha
+          generate_release_notes: true

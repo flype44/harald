@@ -1,0 +1,96 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  # One build per CPU, without the debug log (Harald's diagnostics are `harald trace` and
+  # the Prefs program's log, which every build has). The CPU/FPU pairing matches build.sh:
+  # a 68020 build is soft-float (an 020 usually has no FPU), the others use the FPU.
+  build:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        cpu: ["68020", "68040", "68060"]
+        include:
+          - cpu: "68020"
+            fpu: soft
+          - cpu: "68040"
+            fpu: hard
+          - cpu: "68060"
+            fpu: hard
+
+    steps:
+      - name: Checkout (with submodules)
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      # scripts/docker-build.sh runs the build in the shared toolchain container (the same
+      # wrapper build.sh uses), so the configure line and the image tag live in one place.
+      # Build, then stage the install() tree into ./install.
+      - name: Build and stage (${{ matrix.cpu }})
+        run: |
+          ./scripts/docker-build.sh
+          ./scripts/docker-build.sh --target install
+        env:
+          HARALD_CONFIGURE_ARGS: >-
+            -DEMU68_DEBUG_BACKEND=off
+            -DM68K_CPU=${{ matrix.cpu }}
+            -DM68K_FPU=${{ matrix.fpu }}
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: harald-${{ matrix.cpu }}
+          path: install
+          if-no-files-found: error
+
+  # The host suite (tests/README.md): the logic tier, built for this machine, and the code
+  # gates. It reads the build tree, so a default build comes first. Nothing here needs an
+  # Amiga; the hardware rounds never run in CI.
+  host-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout (with submodules)
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Build and stage (68020, no debug log)
+        run: |
+          ./scripts/docker-build.sh
+          ./scripts/docker-build.sh --target install
+        env:
+          HARALD_CONFIGURE_ARGS: >-
+            -DEMU68_DEBUG_BACKEND=off
+            -DM68K_CPU=68020
+            -DM68K_FPU=soft
+
+      # vamos runs the m68k half of the logic tier; ffmpeg is the second SBC decoder one
+      # test checks the encoder against (it is skipped without it).
+      - name: Tools (amitools for vamos, ffmpeg)
+        run: |
+          pip install "amitools[vamos]==0.10.1"
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Host suite
+        env:
+          CI: "1"
+        run: tests/run.sh host --junitxml="$PWD/harald-host-tests.xml"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: harald-host-tests
+          path: harald-host-tests.xml
+          if-no-files-found: warn

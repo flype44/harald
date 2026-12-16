@@ -1,0 +1,51 @@
+name: Feature request
+description: Suggest a device or adapter to support, a new service or an enhancement
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea: a device that should work, an adapter Harald does not start,
+        a missing service, or an improvement to the stack or the Prefs program?
+        Please describe it below.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem or use case does this address?
+      description: What are you trying to do that isn't possible (or is awkward) today?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What you'd like to see. For a device or an adapter, name the maker and the model, and link its documentation if you know of any.
+    validations:
+      required: true
+
+  - type: input
+    id: component
+    attributes:
+      label: Affected component
+      description: Which part this touches, if known.
+      placeholder: "HaraldHID / HaraldAudio / Prefs program / harald.library / btuart.device"
+    validations:
+      required: false
+
+  - type: input
+    id: device-ids
+    attributes:
+      label: Adapter or device identification
+      description: For a USB adapter its VID:PID (from USBList or lsusb); for a wireless device what `harald list` or `harald services` prints for it.
+      placeholder: "0bda:a728"
+    validations:
+      required: false
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+    validations:
+      required: false

@@ -1,0 +1,11 @@
+# Build output
+/build/
+/install/
+
+# Various build env
+/specs/
+/.vscode/
+/docs/
+
+# Per-machine agent settings (local paths)
+/.claude/settings.local.json

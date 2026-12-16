@@ -1,0 +1,66 @@
+# Release notes - Harald 0.1
+
+The first release. Harald is a wireless host stack for AmigaOS 3.2: it works with Bluetooth
+keyboards, mice and headphones, through a USB adapter or the built-in chip of a Raspberry Pi 4
+or CM4. Install it with the Installer script in the archive; `Harald.readme` has
+the details.
+
+**Needs:** AmigaOS 3.2 and a 68020 or better, and one of:
+
+* a USB adapter, with the Neptune USB stack 6.4 or newer. After installing Neptune, open
+  Neptune USB once and save, so that its `bthci.usbclass` loads at every start;
+* the built-in chip of a Raspberry Pi 4 or CM4 under Emu68 (PiStorm).
+
+The firmware for both is in the archive. MUI 3.8 or newer for the Prefs program, AHI for sound.
+
+## What works
+
+Tested on a CM4 PiStorm, with a Realtek RTL8761B USB adapter and with the CM4's built-in chip:
+
+* **The Prefs program (`SYS:Prefs/Harald`):** shows the adapter and the devices, searches,
+  pairs, connects, disconnects and forgets. Pairing questions (accept, compare a number, type a
+  number or a PIN) are asked by a small window of their own.
+* **Two adapters at once,** a USB one beside the built-in chip: the Prefs program then offers
+  an "Adapter" chooser and works with the adapter chosen there. The USB adapter can be pulled
+  and plugged back while the stack runs.
+* **Pairing a phone,** by comparing a number. The pairing stays after a restart. Harald has
+  nothing to use a phone for yet.
+* **A keyboard with a low-energy (LE) connection:** pairing, typing, the lights (Caps Lock and
+  the others), and connecting again by itself after the keyboard was switched off and on.
+* **Headphones:** sound from any program that plays through AHI, with the AHI mode
+  `Harald:HiFi 16 bit stereo++`. The volume is the headphones' own: change it on them or with
+  the slider the Prefs program shows for them.
+* **The `harald` command** in the Shell: `start`, `stop`, `list`, `pair`, `services`, `gatt`,
+  and `trace`, which records the traffic to a file for a bug report.
+* **The SDK** (optional): the headers and the FD file of `harald.library`, for programs that
+  want to use it.
+
+## Not tried yet
+
+The code for these is there and passes automated tests against simulated devices, but nobody
+has tried them with a real device yet:
+
+* keyboards and mice of the Classic kind (not LE);
+* LE mice;
+* a speaker, and several paired headphones or speakers with the choice between them ("Play
+  sound here" in the Prefs program).
+
+They may work; they may not. Reports are welcome.
+
+## Good to know
+
+* **The built-in chip** (`btuart.device`) has been tested on a CM4 only, not on a Raspberry
+  Pi 4.
+* **A pairing belongs to the adapter it was made through:** pair a device through each adapter
+  you want to use it with.
+* **Other Realtek adapters are untried.** The firmware for the RTL8761A and RTL8761CU is
+  included, but only the RTL8761B has been tested.
+
+`Harald.readme` lists the known limits and what is not supported yet: the headphones' buttons,
+serial port, networking, MIDI, and the built-in chips of the Raspberry Pi 5, 3 and Zero 2 W.
+
+## Notices
+
+Harald has not been through Bluetooth qualification. Anyone who sells a product that contains
+it is responsible for qualifying that product with the Bluetooth SIG. Harald is released under
+the Mozilla Public License 2.0.
