@@ -71,3 +71,10 @@ add_executable(LogicTransport ${ROOT}/tests/logic/transport.c ${HARALD_BTUART_PO
                $<TARGET_OBJECTS:harness>)
 target_compile_options(LogicTransport PRIVATE -O1 -g ${SANITIZE} ${HARALD_WARNINGS})
 target_link_options(LogicTransport PRIVATE ${SANITIZE} -Wl,--gc-sections)
+
+include(${ROOT}/hfp/sources.cmake)
+set(HARALD_HFP_LOGIC_SOURCES ${HARALD_RFCOMM_SOURCES} ${HARALD_AG_SOURCES})
+list(REMOVE_DUPLICATES HARALD_HFP_LOGIC_SOURCES)
+add_executable(LogicHfp ${ROOT}/tests/logic/hfp.c ${HARALD_HFP_LOGIC_SOURCES} $<TARGET_OBJECTS:harness>)
+target_compile_options(LogicHfp PRIVATE -O1 -g ${SANITIZE} ${HARALD_WARNINGS})
+target_link_options(LogicHfp PRIVATE ${SANITIZE} -Wl,--gc-sections)

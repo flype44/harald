@@ -2,7 +2,7 @@
 
 Written by the suite's host tier (`run.sh host` rewrites it): every item the suite must cover, with the tests that cover it.
 
-**Uncovered: 0** of 231 items; known gaps: 0.
+**Uncovered: 0** of 272 items; known gaps: 0.
 
 ## core calls
 
@@ -314,3 +314,74 @@ Written by the suite's host tier (`run.sh host` rewrites it): every item the sui
 | ring_put | `logic/test_transport.py::test_packets_come_out_of_the_ring_whole_and_in_the_order_they_went_in` |
 | ring_next | `logic/test_transport.py::test_packets_come_out_of_the_ring_whole_and_in_the_order_they_went_in` |
 | ring_take | `logic/test_transport.py::test_packets_come_out_of_the_ring_whole_and_in_the_order_they_went_in` |
+
+## rfcomm calls
+
+| Item | Tests |
+|---|---|
+| rfcomm_size | `logic/test_rfcomm.py::test_the_fcs_of_the_specifications_example_is_0x89_and_frames_built_here_agree` |
+| rfcomm_init | `logic/test_rfcomm.py::test_the_fcs_of_the_specifications_example_is_0x89_and_frames_built_here_agree` |
+| rfcomm_stop | `logic/test_rfcomm.py::test_stop_ends_every_session` |
+| rfcomm_serve | `logic/test_rfcomm.py::test_a_session_the_device_starts_is_accepted_and_its_port_to_our_channel_answered_as_responder` |
+| rfcomm_connect | `logic/test_rfcomm.py::test_connecting_opens_the_channel_and_starts_the_session_with_sabm_on_dlci_0` |
+| rfcomm_disconnect | `logic/test_rfcomm.py::test_closing_our_last_port_sends_disc_and_closes_the_channel` |
+| rfcomm_write | `logic/test_rfcomm.py::test_data_is_sent_as_the_initiator_one_credit_a_frame_and_split_to_the_frame_size` |
+| rfcomm_session | `logic/test_rfcomm.py::test_a_channel_that_closes_or_a_device_that_is_gone_ends_its_ports` |
+| rfcomm_gone | `logic/test_rfcomm.py::test_a_channel_that_closes_or_a_device_that_is_gone_ends_its_ports` |
+| rfcomm_channel_opened | `logic/test_rfcomm.py::test_connecting_opens_the_channel_and_starts_the_session_with_sabm_on_dlci_0` |
+| rfcomm_channel_incoming | `logic/test_rfcomm.py::test_a_session_the_device_starts_is_accepted_and_its_port_to_our_channel_answered_as_responder` |
+| rfcomm_channel_closed | `logic/test_rfcomm.py::test_a_channel_that_closes_or_a_device_that_is_gone_ends_its_ports` |
+| rfcomm_channel_data | `logic/test_rfcomm.py::test_after_ua_the_port_is_negotiated_with_credits_offered_then_opened_on_dlci_6_for_channel_3` |
+| rfcomm_channel_writable | `logic/test_rfcomm.py::test_a_frame_the_channel_has_no_room_for_waits_for_writable` |
+| rfcomm_time | `logic/test_rfcomm.py::test_a_device_that_does_not_answer_ends_the_session_and_the_port_fails` |
+| rfcomm_wait | `logic/test_rfcomm.py::test_connecting_opens_the_channel_and_starts_the_session_with_sabm_on_dlci_0` |
+| rfcomm_port | `logic/test_rfcomm.py::test_after_ua_the_port_is_negotiated_with_credits_offered_then_opened_on_dlci_6_for_channel_3` |
+
+## rfcomm ops
+
+| Item | Tests |
+|---|---|
+| RfcommOps.open | `logic/test_rfcomm.py::test_connecting_opens_the_channel_and_starts_the_session_with_sabm_on_dlci_0` |
+| RfcommOps.close | `logic/test_rfcomm.py::test_a_channel_that_closes_or_a_device_that_is_gone_ends_its_ports` |
+| RfcommOps.send | `logic/test_rfcomm.py::test_connecting_opens_the_channel_and_starts_the_session_with_sabm_on_dlci_0` |
+| RfcommOps.notify | `logic/test_rfcomm.py::test_an_open_port_is_told_and_our_modem_status_sent_and_the_devices_answered_with_its_own_values` |
+| RfcommOps.data | `logic/test_rfcomm.py::test_data_from_the_device_is_handed_on_with_or_without_a_credit_octet_and_with_a_two_octet_length` |
+
+## rfcomm notices
+
+| Item | Tests |
+|---|---|
+| RFCOMM_NOTICE_OPEN | `logic/test_rfcomm.py::test_an_open_port_is_told_and_our_modem_status_sent_and_the_devices_answered_with_its_own_values` |
+| RFCOMM_NOTICE_CLOSED | `logic/test_rfcomm.py::test_disc_of_a_port_is_answered_ua_and_the_port_closed` |
+| RFCOMM_NOTICE_FAILED | `logic/test_rfcomm.py::test_a_port_the_device_refuses_fails_and_its_session_ends` |
+
+## ag calls
+
+| Item | Tests |
+|---|---|
+| ag_size | `logic/test_ag.py::test_brsf_is_answered_with_the_hf_indicators_bit_and_the_hfs_bit_map_is_told` |
+| ag_init | `logic/test_ag.py::test_brsf_is_answered_with_the_hf_indicators_bit_and_the_hfs_bit_map_is_told` |
+| ag_open | `logic/test_ag.py::test_brsf_is_answered_with_the_hf_indicators_bit_and_the_hfs_bit_map_is_told` |
+| ag_closed | `logic/test_ag.py::test_a_port_that_closes_is_forgotten_and_said_to_have_ended_when_it_was_established` |
+| ag_data | `logic/test_ag.py::test_brsf_is_answered_with_the_hf_indicators_bit_and_the_hfs_bit_map_is_told` |
+| ag_port | `logic/test_ag.py::test_a_port_that_closes_is_forgotten_and_said_to_have_ended_when_it_was_established` |
+| ag_record | `logic/test_ag.py::test_the_record_is_the_gateways_with_its_server_channel` |
+| ag_record_channel | `logic/test_ag.py::test_the_server_channel_is_read_from_a_hands_free_record` |
+
+## ag ops
+
+| Item | Tests |
+|---|---|
+| AgOps.write | `logic/test_ag.py::test_brsf_is_answered_with_the_hf_indicators_bit_and_the_hfs_bit_map_is_told` |
+| AgOps.notify | `logic/test_ag.py::test_without_hf_indicators_the_connection_is_established_at_cmer` |
+| AgOps.features | `logic/test_ag.py::test_brsf_is_answered_with_the_hf_indicators_bit_and_the_hfs_bit_map_is_told` |
+| AgOps.indicator | `logic/test_ag.py::test_a_battery_level_is_acknowledged_and_told_and_one_out_of_range_or_of_another_indicator_is_an_error` |
+| AgOps.battery | `logic/test_ag.py::test_a_battery_level_is_acknowledged_and_told_and_one_out_of_range_or_of_another_indicator_is_an_error` |
+| AgOps.line | `logic/test_ag.py::test_brsf_is_answered_with_the_hf_indicators_bit_and_the_hfs_bit_map_is_told` |
+
+## ag notices
+
+| Item | Tests |
+|---|---|
+| AG_NOTICE_ESTABLISHED | `logic/test_ag.py::test_without_hf_indicators_the_connection_is_established_at_cmer` |
+| AG_NOTICE_ENDED | `logic/test_ag.py::test_a_port_that_closes_is_forgotten_and_said_to_have_ended_when_it_was_established` |

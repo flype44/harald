@@ -137,3 +137,9 @@ def hid(request, tmp_path):
 
     steps.dir = run.dir
     return steps
+
+
+@pytest.fixture(params=["vamos", "native"])
+def hfp(request, tmp_path):
+    """LogicHfp: run(*steps) -> the state after each step: the RFCOMM multiplexer and the Audio Gateway."""
+    return runner(request, tmp_path, "LogicHfp")

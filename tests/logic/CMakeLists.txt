@@ -67,3 +67,12 @@ emu68_logic_program(LogicTransport
     SOURCES transport.c ${HARALD_BTUART_PORTABLE_SOURCES}
     INCLUDES ${PROJECT_SOURCE_DIR}
     OPTIONS ${HARALD_WARNINGS})
+
+# The hands-free service's portable parts: the RFCOMM multiplexer and the Audio Gateway (hfp/sources.cmake).
+include(${PROJECT_SOURCE_DIR}/hfp/sources.cmake)
+set(HARALD_HFP_LOGIC_SOURCES ${HARALD_RFCOMM_SOURCES} ${HARALD_AG_SOURCES})
+list(REMOVE_DUPLICATES HARALD_HFP_LOGIC_SOURCES)
+emu68_logic_program(LogicHfp
+    SOURCES hfp.c ${HARALD_HFP_LOGIC_SOURCES}
+    INCLUDES ${PROJECT_SOURCE_DIR}
+    OPTIONS ${HARALD_WARNINGS})

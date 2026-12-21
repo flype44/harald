@@ -63,6 +63,12 @@ absolute volume) with a platform that does what the script says, and time moved 
 the remote makes is printed after its step. The `remote` fixture runs it; `logic/remotesupport.py`
 builds and reads the AVCTP and AVRCP messages and the service records from the specifications.
 
+`logic/hfp.c` is LogicHfp: the hands-free service's two portable parts side by side, not wired together:
+the RFCOMM multiplexer (`hfp/rfcomm.h`) and the Audio Gateway (`hfp/ag.h`), each with a platform that
+does what the script says, and time moved by hand; every call either makes is printed after its step.
+The `hfp` fixture runs it; `logic/hfpsupport.py` builds and reads RFCOMM frames and control messages
+(RFCOMM 1.2, TS 07.10) and the AT command lines and results (HFP 1.10) from the specifications.
+
 `logic/player.c` is LogicPlayer: the player (`audio/player.h`, with the encoder and the media packets
 of the audio source) and a platform send function whose answer (done, full or failed) the script
 gives. Sound goes in as hex; every packet the player handed the platform is printed whole after the

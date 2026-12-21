@@ -13,7 +13,7 @@ pytestmark = pytest.mark.gates
 
 TESTS = Path(__file__).resolve().parents[1]
 ROOT = TESTS.parent
-FOLDERS = ("agent", "audio", "core", "hid", "library", "include", "host", "prefs", "tools", "transport", "tests/logic",
+FOLDERS = ("agent", "audio", "core", "hfp", "hid", "library", "include", "host", "prefs", "tools", "transport", "tests/logic",
            "tests/rig")
 INHERITED = "0.0:"                 # no code predates the gate, so no ceiling is inherited
 COMPLEXITY_LIMIT = 10              # without an entry in complexity-allow.txt
@@ -26,7 +26,8 @@ TRACEABILITY = TESTS / "TRACEABILITY.md"
 def items() -> list[trace.Item]:
     """What the tests must cover: the platform's calls into the core, the events the core tells the
     platform, the HCI events it takes, the bring-up's commands, and the interfaces of the HID host, of the audio
-    service's source, remote control and player, and of btuart.device's portable parts."""
+    service's source, remote control and player, of btuart.device's portable parts, and of the hands-free service's
+    multiplexer and gateway."""
     header = (ROOT / "core" / "core.h").read_text()
     listed = [trace.Item("core calls", name) for name in re.findall(r"^\w[\w \*]*?\b(core_\w+)\(", header, re.M)]
     listed += [trace.Item("core events", name) for name in re.findall(r"^    (CORE_EVENT_\w+),", header, re.M)]
@@ -35,7 +36,7 @@ def items() -> list[trace.Item]:
     bringup = (ROOT / "core" / "bringup.c").read_text()
     listed += [trace.Item("bring-up commands", name)
                for name in re.findall(r"^    \{(HCI_\w+),", bringup, re.M) if name != "HCI_NO_OPERATION"]
-    return listed + hid_items() + audio_items() + remote_items() + player_items() + transport_items()
+    return listed + hid_items() + audio_items() + remote_items() + player_items() + transport_items() + hfp_items()
 
 
 def hid_items() -> list[trace.Item]:
@@ -91,6 +92,21 @@ def transport_items() -> list[trace.Item]:
         header = (ROOT / "transport" / "btuart" / name).read_text()
         listed += [trace.Item("transport calls", call)
                    for call in re.findall(rf"^\w[\w \*]*?\b({prefix}_\w+)\(", header, re.M)]
+    return listed
+
+
+def hfp_items() -> list[trace.Item]:
+    """What the tests must cover of the hands-free service's portable parts: the calls into the RFCOMM multiplexer and
+    the Audio Gateway, the calls they make, and what they tell the platform."""
+    listed = []
+    for name, prefix, ops, notice in (("rfcomm.h", "rfcomm", "RfcommOps", "RFCOMM_NOTICE"),
+                                      ("ag.h", "ag", "AgOps", "AG_NOTICE")):
+        header = (ROOT / "hfp" / name).read_text()
+        listed += [trace.Item(f"{prefix} calls", call)
+                   for call in re.findall(rf"^\w[\w \*]*?\b({prefix}_\w+)\(", header, re.M)]
+        listed += [trace.Item(f"{prefix} ops", f"{ops}.{op}")
+                   for op in re.findall(r"^    \w+ \(\*(\w+)\)\(APTR context", header, re.M)]
+        listed += [trace.Item(f"{prefix} notices", item) for item in re.findall(rf"^    ({notice}_\w+),", header, re.M)]
     return listed
 
 
