@@ -135,9 +135,9 @@ publish a trace that covers a pairing you still use.
   and RTL8761CU is included. An adapter that needs no firmware should work too; one that needs
   firmware Harald does not know will not start.
 - **The built-in chip has been tested on a CM4 and a CM5 Lite,** not on a Raspberry Pi 4,
-  Pi 5 or Pi 500. On the CM5 Lite only the first exchanges with the chip have been tried so
-  far; pairing, keyboards and sound have not. The first Raspberry Pi 5 boards (BCM2712
-  stepping C0) are untried: their pin settings come from documentation, not from a board.
+  Pi 5 or Pi 500. On the CM5 Lite a speaker was paired and played to; keyboards and mice
+  have not been tried there yet. The first Raspberry Pi 5 boards (BCM2712 stepping C0) are
+  untried: their pin settings come from documentation, not from a board.
 
 ## Not supported yet
 
