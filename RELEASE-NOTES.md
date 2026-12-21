@@ -6,7 +6,7 @@
   Emu68 built for them (tested with 1.1.0-beta.2). On a CM5 Lite a speaker was paired and
   played to; keyboards and mice have not been tried there yet. The Pi 5 and Pi 500 are
   untried, and so are the first Pi 5 boards (BCM2712 stepping C0), whose pin settings come from
-  documentation. These boards need no `mailbox.resource`.
+  documentation. These boards need no `mailbox.resource`: the CM5 Lite played without it.
 * **Starting a controller** waits a tenth of a second after resetting it, which a Raspberry
   Pi's built-in chip needs just after power-up.
 
