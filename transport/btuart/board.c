@@ -70,7 +70,8 @@ enum BoardTreePull : ULONG
 
 /* The kinds of UART the device drives. */
 static const struct UartOps *const uarts[] = {
-    &uartPl011,
+    &uartPl011,   /* Raspberry Pi 4, CM4 */
+    &uartNs16550, /* Raspberry Pi 5, CM5, Pi 500 */
 };
 
 /* The packet types of its own a Broadcom chip sends: link-manager diagnostics of 63 octets, and three lone octets. */
