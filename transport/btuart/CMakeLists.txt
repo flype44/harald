@@ -12,6 +12,7 @@ add_executable(btuart_device
     request.c
     board.c
     pl011.c
+    bcm2712.c
     ns16550.c
     ${HARALD_BTUART_PORTABLE_SOURCES}
 )
