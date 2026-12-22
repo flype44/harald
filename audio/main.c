@@ -23,7 +23,15 @@
  *   and set a pair of headphones to full each time (seen on hardware). A
  *   sink without a volume of its own gets its sound scaled here by its
  *   own volume keys.
- * - The sink's other buttons are accepted and do nothing yet.
+ * - The sink's other buttons do nothing here: they are told to the
+ *   programs that subscribed (audio/link.h), which know what plays.
+ * - Everything a program may want of the sink is this program's to know
+ *   and to tell: its sound, its volume, its buttons, how well it is
+ *   received, and its battery level, read through the Hands-Free side
+ *   (audio/handsfree.h). After each pass of the loop the status is put
+ *   together and the subscribers are told of what changed
+ *   (audio/events.h). The signal level is the stack's: it is asked for
+ *   every SIGNAL_INTERVAL_MS while a subscriber wants it.
  */
 
 #include <devices/timer.h>
@@ -37,6 +45,8 @@
 
 #include <string.h>
 
+#include "audio/events.h"
+#include "audio/handsfree.h"
 #include "audio/link.h"
 #include "audio/player.h"
 #include "audio/remote.h"
@@ -51,6 +61,11 @@
 #define GAIN_STEP 0x1000u      /* what a volume key of a sink without a volume changes the gain by: a sixteenth */
 #define QUERY_NONE 0           /* no query of a device's service records is under way */
 #define CHOICE_FILE "Harald/audio-sink" /* where the chosen sink's address is kept, under ENVARC: and ENV: */
+#define RESUME_MS 3000u          /* how long a sink that connected by itself is given before it is played to again */
+#define SIGNAL_INTERVAL_MS 2000u /* how often the sink's signal level is asked for while a subscriber wants it */
+#define HANDS_FREE_SERVICE 0x111Eu /* the Hands-Free service, which the battery level is read through */
+#define UTF8_CONTINUATION_MASK 0xC0u /* the bits that tell an octet inside a character of UTF-8 */
+#define UTF8_CONTINUATION 0x80u    /* their value there */
 
 static const char version[] __attribute__((used)) = "$VER: HaraldAudio " TOOL_VERSION;
 
@@ -86,6 +101,19 @@ struct Service
     BOOL                quit;       /* the program was told to end */
     UBYTE               block[AUDIO_SOURCE_BLOCK_SIZE]; /* a device's block, on its way to the source */
     struct Player       player;     /* the player */
+    struct AudioSourceStream stream; /* the sink's stream, while streamKnown */
+    BOOL                streamKnown; /* stream is valid: the sink's stream started and has not ended */
+    UBYTE               button;     /* the sink's last button: an enum RemoteOperation, 0 for none yet */
+    BOOL                buttonDown; /* it is held */
+    ULONG               buttonCount; /* the sink's buttons pressed since the program started */
+    struct AudioEvents *events;     /* the programs that subscribed */
+    struct HandsFree    handsFree;  /* the Hands-Free side: the sink's battery level */
+    BOOL                handsFreeUp; /* it serves: RFCOMM's PSM was ours to listen on */
+    struct HaraldDeviceInfo sinkInfo; /* what the stack says of the sink, as last asked */
+    BOOL                sinkKnown;  /* sinkInfo is valid */
+    ULONG               signalDue;  /* when the sink is asked about next */
+    ULONG               resumeDue;  /* when the sink that came back is played to again */
+    BOOL                resume;     /* resumeDue is valid */
 };
 
 /**
@@ -229,6 +257,7 @@ static void op_notify(APTR context, ULONG device, UBYTE notice)
     if (device == service->sink)
     {
         player_stop(&service->player);
+        service->streamKnown = FALSE;
         service_playback(service);
     }
 }
@@ -264,6 +293,8 @@ static void op_started(APTR context, ULONG device, const struct AudioSourceStrea
     {
         service->remoteUp = remote_audio_up(service->remote, device, initiated, initiated);
     }
+    service->stream = *stream;
+    service->streamKnown = TRUE;
     if (!service->playing || stream->rate != service->rate || !player_start(&service->player, stream))
     {
         audio_source_pause(service->source, device);
@@ -316,14 +347,23 @@ static void service_step(struct Service *service, BOOL up)
  * @down: it went down
  *
  * The volume keys of a sink that has no volume of its own change the
- * gain here. The other buttons do nothing yet.
+ * gain here. The other buttons do nothing here. Every button of the
+ * sink's is counted and told to the subscribers.
  */
 static void op_button(APTR context, ULONG device, UBYTE operation, BOOL down)
 {
     struct Service *service = context;
     BOOL key = (BOOL)(operation == REMOTE_OPERATION_VOLUME_UP || operation == REMOTE_OPERATION_VOLUME_DOWN);
 
-    if (device == service->sink && down && key && !service->absolute)
+    if (device != service->sink)
+    {
+        return;
+    }
+    service->button = operation;
+    service->buttonDown = down;
+    service->buttonCount += down ? 1u : 0u;
+    audio_events_button(service->events, operation, down);
+    if (down && key && !service->absolute)
     {
         service_step(service, (BOOL)(operation == REMOTE_OPERATION_VOLUME_UP));
     }
@@ -495,12 +535,22 @@ static void service_load(struct Service *service)
  * @service: the program
  *
  * The sink the user chose, else the first paired audio sink, is told to
- * the source, which connects to it when it is asked to play.
+ * the source, which connects to it when it is asked to play. A sink there
+ * is already is told again: the source forgets a sink whose connection
+ * ended, and it would refuse to play to it (seen on hardware: a speaker
+ * disconnected, then a player started, and nothing was sent).
  */
 static void service_find_sink(struct Service *service)
 {
     static HaraldHandle devices[DEVICES_MAX];
-    LONG count = service->sink == HARALD_HANDLE_NONE ? HaraldGetDevices(service->session, devices, DEVICES_MAX) : 0;
+
+    if (service->sink != HARALD_HANDLE_NONE)
+    {
+        service_present(service, service->sink);
+        return;
+    }
+
+    LONG count = HaraldGetDevices(service->session, devices, DEVICES_MAX);
     HaraldHandle first = HARALD_HANDLE_NONE;
 
     for (LONG index = 0; index < count && index < (LONG)DEVICES_MAX; index++)
@@ -545,6 +595,7 @@ static void service_use(struct Service *service, HaraldHandle device)
     service->remoteUp = FALSE;
     service->absolute = FALSE;
     service->levelKnown = FALSE;
+    service->streamKnown = FALSE;
     service->gain = PLAYER_GAIN_FULL;
     service_present(service, device);
     if (service->playing)
@@ -742,11 +793,13 @@ static void service_gone(struct Service *service, HaraldHandle device)
     }
     audio_source_gone(service->source, device);
     remote_gone(service->remote, device);
+    handsfree_gone(&service->handsFree, device);
     if (device == service->sink)
     {
         player_stop(&service->player);
         service->remoteUp = FALSE;
         service->absolute = FALSE;
+        service->streamKnown = FALSE;
     }
 }
 
@@ -775,6 +828,7 @@ static void service_adapter_removed(struct Service *service)
     service->remoteUp = FALSE;
     service->absolute = FALSE;
     service->levelKnown = FALSE;
+    service->streamKnown = FALSE;
     service->gain = PLAYER_GAIN_FULL;
     service->greeted = FALSE;
 }
@@ -804,6 +858,81 @@ static void service_answer(struct Service *service, const struct HaraldEvent *ev
 }
 
 /**
+ * service_look() - Ask the stack about the sink, and tell the Hands-Free side whose battery to read.
+ * @service: the program
+ *
+ * The battery is read of a sink that is connected and has the Hands-Free service.
+ */
+static void service_look(struct Service *service)
+{
+    HaraldHandle read = HARALD_HANDLE_NONE;
+
+    service->sinkKnown = (BOOL)(service->sink != HARALD_HANDLE_NONE &&
+                                HaraldGetDeviceInfo(service->sink, &service->sinkInfo, sizeof(service->sinkInfo)) ==
+                                    HARALD_OK);
+    service->signalDue = service_now() + SIGNAL_INTERVAL_MS;
+    if (service->sinkKnown && (service->sinkInfo.flags & HARALD_DEVICE_CONNECTED))
+    {
+        for (ULONG index = 0; index < service->sinkInfo.serviceCount && index < HARALD_DEVICE_SERVICES; index++)
+        {
+            read = service->sinkInfo.services[index] == HANDS_FREE_SERVICE ? service->sink : read;
+        }
+    }
+    handsfree_sink(&service->handsFree, read);
+}
+
+/**
+ * service_resume_later() - The sink opened a channel to us while a player plays and nothing is sent: play to it soon.
+ * @service: the program
+ * @device: the device that opened the channel
+ *
+ * A sink that is switched on connects by itself. No SERVICE_PRESENT says so, and it sets its stream up or
+ * leaves that to us, but does not start it: the player, which never stopped, would go unheard (seen on
+ * hardware: a speaker switched off and on while a radio played). It is given RESUME_MS to finish what it
+ * began, then it is played to as when the player started.
+ */
+static void service_resume_later(struct Service *service, HaraldHandle device)
+{
+    if (service->playing && device == service->sink && !service->player.active && !service->resume)
+    {
+        service->resume = TRUE;
+        service->resumeDue = service_now() + RESUME_MS;
+    }
+}
+
+/**
+ * service_resume_time() - Time passed: play to the sink that came back, when that is due and still wanted.
+ * @service: the program
+ */
+static void service_resume_time(struct Service *service)
+{
+    if (!service->resume || (LONG)(service_now() - service->resumeDue) < 0)
+    {
+        return;
+    }
+    service->resume = FALSE;
+    if (service->playing && service->sink != HARALD_HANDLE_NONE && !service->player.active)
+    {
+        audio_source_play(service->source, service->sink, service->rate, 0);
+    }
+}
+
+/**
+ * service_resume_wait() - Shorten a wait to when the sink that came back is played to.
+ * @service: the program
+ * @wait: the wait so far, in milliseconds
+ *
+ * Return: the wait.
+ */
+static ULONG service_resume_wait(const struct Service *service, ULONG wait)
+{
+    LONG left = (LONG)(service->resumeDue - service_now());
+    ULONG due = left > 0 ? (ULONG)left : 0;
+
+    return service->resume && due < wait ? due : wait;
+}
+
+/**
  * service_channel_open() - A channel is open: one a part opened, or one a device opened on a listener.
  * @service: the program
  * @event: the HARALD_EVENT_CHANNEL_OPEN
@@ -819,6 +948,7 @@ static void service_channel_open(struct Service *service, const struct HaraldEve
     }
     else if (event->listener == service->listenAudio)
     {
+        service_resume_later(service, event->device);
         service_present(service, event->device);
         audio_source_channel_incoming(service->source, event->device, AUDIO_SOURCE_PSM, event->channel, event->value);
     }
@@ -875,13 +1005,23 @@ static void service_channel(struct Service *service, const struct HaraldEvent *e
  * service_take() - Take one event of the session's.
  * @service: the program
  * @event: the event
+ *
+ * The Hands-Free side takes its own first. After an event that is no
+ * channel's, the sink is looked at anew.
  */
 static void service_take(struct Service *service, const struct HaraldEvent *event)
 {
+    if (handsfree_event(&service->handsFree, event))
+    {
+        return;
+    }
     switch (event->kind)
     {
     case HARALD_EVENT_SERVICE_PRESENT:
-        service_connected(service, event->device);
+        if (event->value != HANDS_FREE_SERVICE)
+        {
+            service_connected(service, event->device);
+        }
         break;
     case HARALD_EVENT_DEVICE_CHANGED:
         service_gone(service, event->device);
@@ -901,8 +1041,30 @@ static void service_take(struct Service *service, const struct HaraldEvent *even
         break;
     default:
         service_channel(service, event);
-        break;
+        return;
     }
+    service_look(service);
+}
+
+/**
+ * service_signal_wait() - Shorten a wait to when the sink's signal level is asked for next.
+ * @service: the program
+ * @wait: the wait so far, in milliseconds
+ *
+ * Return: the wait; unchanged while no subscriber wants the signal level or the sink is away.
+ */
+static ULONG service_signal_wait(const struct Service *service, ULONG wait)
+{
+    LONG left = (LONG)(service->signalDue - service_now());
+    ULONG due = left > 0 ? (ULONG)left : 0;
+
+    if ((audio_events_wanted(service->events) & AUDIO_LINK_EVENT_SIGNAL) == 0 || !service->sinkKnown ||
+        !(service->sinkInfo.flags & HARALD_DEVICE_CONNECTED))
+    {
+        return wait;
+    }
+
+    return due < wait ? due : wait;
 }
 
 /**
@@ -913,7 +1075,12 @@ static void service_arm(struct Service *service)
 {
     ULONG source = audio_source_wait(service->source);
     ULONG remote = remote_wait(service->remote);
+    ULONG handsFree = handsfree_wait(&service->handsFree);
     ULONG wait = source < remote ? source : remote;
+
+    wait = handsFree < wait ? handsFree : wait;
+    wait = service_signal_wait(service, wait);
+    wait = service_resume_wait(service, wait);
 
     if (service->timerArmed)
     {
@@ -933,6 +1100,203 @@ static void service_arm(struct Service *service)
 }
 
 _Static_assert(AUDIO_SOURCE_WAIT_FOREVER == REMOTE_WAIT_FOREVER, "wait forever");
+_Static_assert(AUDIO_SOURCE_WAIT_FOREVER == BATTERY_WAIT_FOREVER, "wait forever");
+
+/**
+ * service_control_open() - Whether the sink's remote control channel is open.
+ * @service: the program, with a sink
+ *
+ * Return: TRUE when its buttons can arrive.
+ */
+static BOOL service_control_open(const struct Service *service)
+{
+    struct RemoteDeviceInfo info;
+
+    for (ULONG index = 0; remote_device(service->remote, index, &info); index++)
+    {
+        if (info.device == service->sink && info.state == REMOTE_STATE_OPEN)
+        {
+            return TRUE;
+        }
+    }
+
+    return FALSE;
+}
+
+/**
+ * status_battery() - Put what the Hands-Free side knows of the sink's battery into a status.
+ * @service: the program, with a sink
+ * @status: the status
+ */
+static void status_battery(const struct Service *service, struct AudioLinkStatus *status)
+{
+    const struct Battery *battery = &service->handsFree.battery;
+
+    if (!service->handsFreeUp || battery->owner != service->sink)
+    {
+        return;
+    }
+    if (battery->device == service->sink)
+    {
+        status->capabilities |= AUDIO_LINK_CAN_BATTERY;
+        status->state |= battery_reading(battery) ? AUDIO_LINK_BATTERY_READING : 0;
+    }
+    if (battery->known)
+    {
+        status->state |= AUDIO_LINK_HAS_BATTERY;
+        status->battery = battery->percent;
+        status->batterySource = battery->source;
+        status->batteryAge = (service_now() - battery->toldAt) / MILLISECONDS;
+    }
+}
+
+/**
+ * status_stream() - Put the sink's stream into a status.
+ * @service: the program, with a sink
+ * @status: the status
+ */
+static void status_stream(const struct Service *service, struct AudioLinkStatus *status)
+{
+    status->state |= service->player.active ? AUDIO_LINK_IS_STREAMING : 0;
+    if (!service->streamKnown)
+    {
+        return;
+    }
+    status->state |= AUDIO_LINK_HAS_CODEC;
+    status->rate = service->stream.rate;
+    status->mode = service->stream.mode;
+    status->blocks = service->stream.blocks;
+    status->subbands = service->stream.subbands;
+    status->allocation = service->stream.allocation;
+    status->bitpool = service->stream.bitpool;
+}
+
+/**
+ * status_name() - Put the sink's name into a status, cut to fit where a character of UTF-8 ends.
+ * @service: the program, the sink known
+ * @status: the status, cleared
+ */
+static void status_name(const struct Service *service, struct AudioLinkStatus *status)
+{
+    const char *name = (service->sinkInfo.flags & HARALD_DEVICE_NAME) ? service->sinkInfo.name : "";
+    ULONG length = 0;
+
+    while (name[length] != '\0' && length < AUDIO_LINK_NAME_SIZE - 1u)
+    {
+        length++;
+    }
+    while (length != 0 && name[length] != '\0' && ((UBYTE)name[length] & UTF8_CONTINUATION_MASK) == UTF8_CONTINUATION)
+    {
+        length--;
+    }
+    memcpy(status->name, name, length);
+}
+
+/**
+ * service_status() - Put together how the sink stands (audio/link.h).
+ * @service: the program
+ * @status: where it goes
+ */
+static void service_status(const struct Service *service, struct AudioLinkStatus *status)
+{
+    BOOL connected = (BOOL)(service->sinkKnown && (service->sinkInfo.flags & HARALD_DEVICE_CONNECTED));
+
+    memset(status, 0, sizeof(*status));
+    if (service->sink == HARALD_HANDLE_NONE || !service->sinkKnown)
+    {
+        return;
+    }
+    memcpy(status->address, service->sinkInfo.address, AUDIO_LINK_ADDRESS_SIZE);
+    status->state = (UBYTE)(AUDIO_LINK_IS_SINK | (connected ? AUDIO_LINK_IS_CONNECTED : 0) |
+                            (service->levelKnown ? AUDIO_LINK_HAS_VOLUME : 0));
+    status->capabilities = (UBYTE)(AUDIO_LINK_CAN_SOUND | (service->absolute ? AUDIO_LINK_CAN_VOLUME : 0) |
+                                   (service_control_open(service) ? AUDIO_LINK_CAN_BUTTONS : 0));
+    status->volume = service->level;
+    status->signal = connected ? service->sinkInfo.signal : HARALD_SIGNAL_UNKNOWN;
+    status->button = service->button;
+    status->buttonCount = service->buttonCount;
+    status_name(service, status);
+    status_stream(service, status);
+    status_battery(service, status);
+}
+
+/**
+ * service_request() - A program asks for the status, subscribes, unsubscribes or wants the battery read now.
+ * @service: the program
+ * @request: the program's message; the answer is written into it
+ */
+static void service_request(struct Service *service, struct AudioLinkRequest *request)
+{
+    request->result = AUDIO_LINK_DONE;
+    switch (request->ask)
+    {
+    case AUDIO_LINK_STATUS:
+        break;
+    case AUDIO_LINK_SUBSCRIBE:
+    case AUDIO_LINK_UNSUBSCRIBE:
+        audio_events_request(service->events, request);
+        break;
+    case AUDIO_LINK_READ_BATTERY:
+        handsfree_refresh(&service->handsFree);
+        break;
+    default:
+        request->result = AUDIO_LINK_UNKNOWN;
+        break;
+    }
+    service_look(service);
+    service_status(service, &request->status);
+}
+
+/**
+ * service_tell() - After a pass of the loop: tell the subscribers of what changed.
+ * @service: the program
+ *
+ * The stack is asked about the sink when the Hands-Free side changed, and
+ * every SIGNAL_INTERVAL_MS while a subscriber wants the signal level.
+ */
+static void service_tell(struct Service *service)
+{
+    struct AudioLinkStatus status;
+    BOOL signal = (BOOL)((audio_events_wanted(service->events) & AUDIO_LINK_EVENT_SIGNAL) != 0 &&
+                         (LONG)(service_now() - service->signalDue) >= 0);
+
+    audio_events_returned(service->events);
+    if (handsfree_changed(&service->handsFree) || signal)
+    {
+        service_look(service);
+    }
+    service_status(service, &status);
+    audio_events_status(service->events, &status);
+}
+
+/**
+ * service_port() - Take one message of the public port: the driver's sound, or a program's question.
+ * @service: the program
+ * @message: the message
+ *
+ * A message too short for what its kind says is answered untouched.
+ */
+static void service_port(struct Service *service, struct Message *message)
+{
+    UBYTE kind = ((const struct AudioLinkMessage *)message)->kind;
+
+    if (kind == AUDIO_LINK_CONTROL)
+    {
+        service_control(service, (struct AudioLinkControl *)message);
+        service_look(service);
+    }
+    else if (kind == AUDIO_LINK_REQUEST)
+    {
+        if (message->mn_Length >= sizeof(struct AudioLinkRequest))
+        {
+            service_request(service, (struct AudioLinkRequest *)message);
+        }
+    }
+    else if (kind <= AUDIO_LINK_STOP)
+    {
+        service_link(service, (const struct AudioLinkMessage *)message);
+    }
+}
 
 /**
  * service_messages() - Take what waits on the two ports: the driver's messages first, they hold its sound.
@@ -944,14 +1308,7 @@ static void service_messages(struct Service *service)
 
     while ((message = GetMsg(service->link)) != NULL)
     {
-        if (((const struct AudioLinkMessage *)message)->kind == AUDIO_LINK_CONTROL)
-        {
-            service_control(service, (struct AudioLinkControl *)message);
-        }
-        else
-        {
-            service_link(service, (const struct AudioLinkMessage *)message);
-        }
+        service_port(service, message);
         ReplyMsg(message);
     }
     while ((message = GetMsg(service->port)) != NULL)
@@ -970,12 +1327,13 @@ static void service_loop(struct Service *service)
     ULONG events = 1UL << service->port->mp_SigBit;
     ULONG link = 1UL << service->link->mp_SigBit;
     ULONG timer = 1UL << service->replies->mp_SigBit;
+    ULONG returned = audio_events_signals(service->events);
 
     while (!service->quit)
     {
         service_arm(service);
 
-        ULONG signals = Wait(events | link | timer | SIGBREAKF_CTRL_C);
+        ULONG signals = Wait(events | link | timer | returned | SIGBREAKF_CTRL_C);
 
         if ((signals & timer) && service->timerArmed && CheckIO((struct IORequest *)service->timer) != NULL)
         {
@@ -984,7 +1342,10 @@ static void service_loop(struct Service *service)
         }
         audio_source_time(service->source, service_now());
         remote_time(service->remote, service_now());
+        handsfree_time(&service->handsFree, service_now());
+        service_resume_time(service);
         service_messages(service);
+        service_tell(service);
         service->quit = (BOOL)(service->quit || (signals & SIGBREAKF_CTRL_C));
     }
 }
@@ -1064,11 +1425,14 @@ static LONG service_serve(struct Service *service)
         service_load(service);
         service_publish(service);
         (void)HaraldWatchService(service->session, &uuid);
+        service->handsFreeUp = handsfree_start(&service->handsFree, service->session, service_now());
         service_greet_all(service);
+        service_look(service);
         AddPort(service->link);
         service_loop(service);
         service_unlink(service);
         service_arm(service);
+        handsfree_stop(&service->handsFree);
         audio_source_stop(service->source);
         remote_stop(service->remote);
         rc = RETURN_OK;
@@ -1101,9 +1465,27 @@ static void service_close(struct Service *service)
     DeleteMsgPort(service->replies);
     DeleteMsgPort(service->link);
     DeleteMsgPort(service->port);
+    audio_events_close(service->events);
+    handsfree_close(&service->handsFree);
     FreeVec(service->remote);
     FreeVec(service->source);
     CloseLibrary(HaraldBase);
+}
+
+/**
+ * service_open_sides() - Take the memory of the parts: the source, the remote control, the subscribers, the Hands-Free side.
+ * @service: the program
+ *
+ * Return: FALSE when there is none; service_close() gives back what was taken.
+ */
+static BOOL service_open_sides(struct Service *service)
+{
+    service->source = AllocVec(audio_source_size(), MEMF_ANY | MEMF_CLEAR);
+    service->remote = AllocVec(remote_size(), MEMF_ANY | MEMF_CLEAR);
+    service->events = audio_events_open();
+
+    return (BOOL)(service->source != NULL && service->remote != NULL && service->events != NULL &&
+                  handsfree_open(&service->handsFree));
 }
 
 /**
@@ -1121,13 +1503,11 @@ static BOOL service_open(struct Service *service)
     service->port = CreateMsgPort();
     service->link = CreateMsgPort();
     service->replies = CreateMsgPort();
-    service->source = AllocVec(audio_source_size(), MEMF_ANY | MEMF_CLEAR);
-    service->remote = AllocVec(remote_size(), MEMF_ANY | MEMF_CLEAR);
     service->sink = HARALD_HANDLE_NONE;
     service->gain = PLAYER_GAIN_FULL;
     service->rate = AUDIO_SOURCE_RATE_44100;
     if (HaraldBase == NULL || service->port == NULL || service->link == NULL || service->replies == NULL ||
-        service->source == NULL || service->remote == NULL || FindPort((STRPTR)AUDIO_LINK_PORT) != NULL)
+        !service_open_sides(service) || FindPort((STRPTR)AUDIO_LINK_PORT) != NULL)
     {
         return FALSE;
     }

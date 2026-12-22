@@ -143,3 +143,10 @@ def hid(request, tmp_path):
 def hfp(request, tmp_path):
     """LogicHfp: run(*steps) -> the state after each step: the RFCOMM multiplexer and the Audio Gateway."""
     return runner(request, tmp_path, "LogicHfp")
+
+
+@pytest.fixture(params=["vamos", "native"])
+def audiocx(request, tmp_path):
+    """LogicAudioCx: run(*steps) -> the state after each step: the audio service's subscribers, its battery
+    reading's schedule, and HaraldAudioCX's players."""
+    return runner(request, tmp_path, "LogicAudioCx")

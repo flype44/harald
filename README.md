@@ -52,6 +52,7 @@ what the system lacks, but installs anyway: the missing parts can be added later
 | the controllers' firmware | `DEVS:Firmware/` |
 | `Harald`, the Prefs program, with its icon | `SYS:Prefs/` |
 | `harald.audio` and its mode file `HARALD`, if `DEVS:AHI` exists | `DEVS:AHI/` and `DEVS:AudioModes/` |
+| `HaraldAudioCX`, with its icon, if you say yes | `SYS:Tools/` |
 | the SDK, if you say yes | a drawer `HaraldSDK`, where you choose |
 
 It can also add the line `C:Harald >NIL: start` to `S:User-Startup`, between `;BEGIN Harald`
@@ -96,7 +97,35 @@ speakers paired, double-click the one to play on and press "Play sound here".
   - **HaraldAgent** asks the pairing questions, in a small window that needs no MUI. A question
     that is not answered in time counts as a refusal.
   - **HaraldAudio** plays AHI's sound on the headphones or speaker, with the AHI driver
-    `harald.audio`.
+    `harald.audio`. It also knows the speaker: its volume, its buttons, how well it is
+    received, and its battery level where the speaker tells it.
+- **HaraldAudioCX,** in `SYS:Tools`, is a small window for the speaker or
+  headphones the sound goes to: a slider for the volume, a bar for the signal and one for the
+  battery. The device's play, pause, stop and skip buttons are handed on to your player by
+  ARexx, and the window has four buttons of its own, also in the Edit menu: previous, play or
+  pause, next, mute. Mute silences the player when it has a command for that; else it turns
+  the device's volume down to nothing, and back to what it was when pressed again. It is a
+  commodity: Exchange shows and hides it, and so does its hot key. Drag its
+  icon to `SYS:WBStartup` to have it at every boot. Its Project menu has About, MUI's settings
+  for the program, Hide (the window goes, the hot key brings it back), Iconify and Quit;
+  Settings has Save Settings. It needs MUI 3.8 and the lamp
+  shows only with Lamp.mcc. Its tooltypes:
+
+  | Tooltype | What it sets |
+  |---|---|
+  | `DEVICE=aa:bb:cc:dd:ee:ff` | the device shown; without it, whichever the sound goes to |
+  | `PLAYER=LumiAMP` | the player the buttons go to; without it, the first of the list that runs |
+  | `CX_POPKEY=ctrl lalt b` | the key that hides and shows the window |
+  | `CX_POPUP=NO` | start hidden |
+  | `CX_PRIORITY=0` | the commodity's priority |
+  | `APP=LumiAMP LUMIAMP PLAY=RESUME ...` | a player: its name, its ARexx port, and the command for each button; one `APP` for each player |
+
+  Nothing is kept in a file: the settings are these tooltypes. The icon comes with an `APP`
+  for LumiAMP and one for AmigaAMP; add one for your player. The commands are `PLAY`,
+  `PAUSE`, `STOP`, `NEXT`, `PREVIOUS`, `TOGGLE` (play or pause, whichever applies) and
+  `MUTE`; one with blanks goes in double quotes. With `TOGGLE`, the speaker's play and pause
+  both send it. "Save Settings" in the menu writes the player chosen as `PLAYER` and
+  remembers the window's place and size.
 - **`harald`,** the command, does the same from a Shell:
 
   | Command | What it does |
@@ -167,6 +196,8 @@ Run `harald stop`, then delete:
 - in `DEVS:Firmware`, the four `BCM43#?.hcd` files and the six `rtl8761#?` files
 - `SYS:Prefs/Harald` and `SYS:Prefs/Harald.info`
 - `DEVS:AHI/harald.audio` and `DEVS:AudioModes/HARALD`
+- `SYS:Tools/HaraldAudioCX` and its `.info`, and its copy in `SYS:WBStartup` if
+  you made one
 - the `HaraldSDK` drawer, if you installed it
 - `ENVARC:Harald` and `ENV:Harald`
 

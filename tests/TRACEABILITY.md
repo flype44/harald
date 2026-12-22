@@ -2,7 +2,7 @@
 
 Written by the suite's host tier (`run.sh host` rewrites it): every item the suite must cover, with the tests that cover it.
 
-**Uncovered: 0** of 272 items; known gaps: 0.
+**Uncovered: 0** of 305 items; known gaps: 0.
 
 ## core calls
 
@@ -385,3 +385,66 @@ Written by the suite's host tier (`run.sh host` rewrites it): every item the sui
 |---|---|
 | AG_NOTICE_ESTABLISHED | `logic/test_ag.py::test_without_hf_indicators_the_connection_is_established_at_cmer` |
 | AG_NOTICE_ENDED | `logic/test_ag.py::test_a_port_that_closes_is_forgotten_and_said_to_have_ended_when_it_was_established` |
+
+## notify calls
+
+| Item | Tests |
+|---|---|
+| notify_init | `logic/test_audiocx.py::test_a_subscriber_is_told_of_what_it_asked_for_and_of_nothing_else` |
+| notify_subscribe | `logic/test_audiocx.py::test_a_subscriber_is_told_of_what_it_asked_for_and_of_nothing_else`, `logic/test_audiocx.py::test_subscribing_again_changes_what_is_asked_for_and_takes_no_second_place`, `logic/test_audiocx.py::test_there_is_room_for_four_subscribers_and_none_for_a_key_of_zero` |
+| notify_unsubscribe | `logic/test_audiocx.py::test_a_subscriber_that_left_is_sent_nothing_more_and_its_place_is_free_once_its_messages_are_back`, `logic/test_audiocx.py::test_unsubscribing_what_never_subscribed_is_refused` |
+| notify_changed | `logic/test_audiocx.py::test_a_subscriber_holding_every_message_still_gets_the_closing_event_when_one_is_back`, `logic/test_audiocx.py::test_a_subscriber_is_told_of_what_it_asked_for_and_of_nothing_else`, `logic/test_audiocx.py::test_changes_while_every_message_is_out_are_kept_and_told_as_one_event` and 1 more |
+| notify_button | `logic/test_audiocx.py::test_a_button_goes_only_to_those_that_asked_for_buttons`, `logic/test_audiocx.py::test_each_button_is_its_own_event_in_order_before_the_changes_kept`, `logic/test_audiocx.py::test_with_eight_buttons_kept_one_more_drops_the_oldest` |
+| notify_returned | `logic/test_audiocx.py::test_a_message_that_is_nobodys_is_passed_over`, `logic/test_audiocx.py::test_a_subscriber_holding_every_message_still_gets_the_closing_event_when_one_is_back`, `logic/test_audiocx.py::test_a_subscriber_that_left_is_sent_nothing_more_and_its_place_is_free_once_its_messages_are_back` and 1 more |
+| notify_out | `logic/test_audiocx.py::test_a_subscriber_is_told_of_what_it_asked_for_and_of_nothing_else`, `logic/test_audiocx.py::test_the_closing_event_goes_to_everyone_whatever_was_asked_and_ends_the_subscriptions` |
+| notify_wanted | `logic/test_audiocx.py::test_subscribing_again_changes_what_is_asked_for_and_takes_no_second_place` |
+
+## notify ops
+
+| Item | Tests |
+|---|---|
+| NotifyOps.send | `logic/test_audiocx.py::test_a_subscriber_is_told_of_what_it_asked_for_and_of_nothing_else` |
+
+## battery calls
+
+| Item | Tests |
+|---|---|
+| battery_init | `logic/test_audiocx.py::test_without_a_device_nothing_is_timed` |
+| battery_interval | `logic/test_audiocx.py::test_the_interval_can_be_set` |
+| battery_device | `logic/test_audiocx.py::test_another_sink_starts_unknown_and_is_asked_for_its_own_channel`, `logic/test_audiocx.py::test_the_first_reading_begins_eight_seconds_after_the_sink_connected_with_the_query`, `logic/test_audiocx.py::test_the_sink_going_closes_what_is_open_and_keeps_the_level_for_when_it_is_back` |
+| battery_channel | `logic/test_audiocx.py::test_a_query_never_answered_or_without_a_channel_is_tried_again_later`, `logic/test_audiocx.py::test_the_next_reading_connects_at_once_the_channel_being_known`, `logic/test_audiocx.py::test_the_record_gives_the_channel_that_is_connected_to` |
+| battery_established | `logic/test_audiocx.py::test_a_connection_the_device_opened_is_a_reading_like_ours`, `logic/test_audiocx.py::test_the_record_gives_the_channel_that_is_connected_to`, `logic/test_audiocx.py::test_what_another_device_does_changes_nothing` |
+| battery_level | `logic/test_audiocx.py::test_a_connection_the_device_opened_is_a_reading_like_ours`, `logic/test_audiocx.py::test_a_device_that_tells_its_level_twice_is_heard_out_and_the_last_one_counts`, `logic/test_audiocx.py::test_a_level_is_kept_and_the_connection_is_closed_when_the_linger_ends` and 1 more |
+| battery_closed | `logic/test_audiocx.py::test_a_connection_that_fails_or_closes_before_its_level_is_tried_again_later`, `logic/test_audiocx.py::test_a_level_is_kept_and_the_connection_is_closed_when_the_linger_ends`, `logic/test_audiocx.py::test_what_another_device_does_changes_nothing` |
+| battery_refresh | `logic/test_audiocx.py::test_a_program_that_wants_the_level_now_makes_the_waiting_reading_due` |
+| battery_time | `logic/test_audiocx.py::test_a_connection_that_tells_no_level_is_closed_after_ten_seconds_and_tried_again_later`, `logic/test_audiocx.py::test_a_level_is_kept_and_the_connection_is_closed_when_the_linger_ends`, `logic/test_audiocx.py::test_a_query_never_answered_or_without_a_channel_is_tried_again_later` and 3 more |
+| battery_wait | `logic/test_audiocx.py::test_the_first_reading_begins_eight_seconds_after_the_sink_connected_with_the_query`, `logic/test_audiocx.py::test_without_a_device_nothing_is_timed` |
+| battery_reading | `logic/test_audiocx.py::test_without_a_device_nothing_is_timed` |
+
+## battery ops
+
+| Item | Tests |
+|---|---|
+| BatteryOps.query | `logic/test_audiocx.py::test_a_query_that_cannot_be_made_is_asked_again_a_second_later_and_a_refused_connection_later`, `logic/test_audiocx.py::test_the_first_reading_begins_eight_seconds_after_the_sink_connected_with_the_query` |
+| BatteryOps.connect | `logic/test_audiocx.py::test_a_query_that_cannot_be_made_is_asked_again_a_second_later_and_a_refused_connection_later`, `logic/test_audiocx.py::test_the_record_gives_the_channel_that_is_connected_to` |
+| BatteryOps.disconnect | `logic/test_audiocx.py::test_a_level_is_kept_and_the_connection_is_closed_when_the_linger_ends`, `logic/test_audiocx.py::test_the_sink_going_closes_what_is_open_and_keeps_the_level_for_when_it_is_back` |
+
+## players calls
+
+| Item | Tests |
+|---|---|
+| players_defaults | `logic/test_audiocx.py::test_two_players_are_known_without_a_file` |
+| players_parse | `logic/test_audiocx.py::test_a_command_with_blanks_goes_in_double_quotes`, `logic/test_audiocx.py::test_a_line_is_a_name_a_port_and_commands_by_key_in_any_case_and_order`, `logic/test_audiocx.py::test_a_line_that_does_not_read_is_left_out_and_the_next_is_still_read` and 3 more |
+| players_write | `logic/test_audiocx.py::test_a_command_with_blanks_is_written_in_quotes_and_a_file_that_does_not_fit_is_not_written`, `logic/test_audiocx.py::test_the_players_written_as_a_file_read_back_the_same` |
+| players_find | `logic/test_audiocx.py::test_a_player_is_found_by_its_whole_name_in_any_case` |
+| players_command | `logic/test_audiocx.py::test_five_buttons_have_a_command_and_the_others_none` |
+| players_action | `logic/test_audiocx.py::test_a_player_has_a_command_for_what_is_asked_of_it_or_none` |
+| players_text | `logic/test_audiocx.py::test_a_button_gives_the_players_command_or_none_when_it_has_none`, `logic/test_audiocx.py::test_play_and_pause_of_the_speaker_are_the_toggle_of_a_player_that_has_one` |
+
+## view calls
+
+| Item | Tests |
+|---|---|
+| view_signal_percent | `logic/test_audiocx.py::test_the_signal_bar_is_a_third_a_level` |
+| view_volume_percent | `logic/test_audiocx.py::test_a_volume_and_its_percentage_round_to_the_nearest_and_go_back_and_forth` |
+| view_volume_from_percent | `logic/test_audiocx.py::test_a_volume_and_its_percentage_round_to_the_nearest_and_go_back_and_forth` |

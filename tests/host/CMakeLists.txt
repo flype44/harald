@@ -78,3 +78,7 @@ list(REMOVE_DUPLICATES HARALD_HFP_LOGIC_SOURCES)
 add_executable(LogicHfp ${ROOT}/tests/logic/hfp.c ${HARALD_HFP_LOGIC_SOURCES} $<TARGET_OBJECTS:harness>)
 target_compile_options(LogicHfp PRIVATE -O1 -g ${SANITIZE} ${HARALD_WARNINGS})
 target_link_options(LogicHfp PRIVATE ${SANITIZE} -Wl,--gc-sections)
+add_executable(LogicAudioCx ${ROOT}/tests/logic/audiocx.c ${ROOT}/audio/notify.c ${ROOT}/audio/battery.c
+    ${ROOT}/audiocx/players.c ${ROOT}/audiocx/view.c $<TARGET_OBJECTS:harness>)
+target_compile_options(LogicAudioCx PRIVATE -O1 -g ${SANITIZE} ${HARALD_WARNINGS})
+target_link_options(LogicAudioCx PRIVATE ${SANITIZE} -Wl,--gc-sections)

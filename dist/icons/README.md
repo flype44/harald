@@ -8,6 +8,7 @@ Neptune and lwip-amiga.
 | Output (committed) | From | Kind |
 |---|---|---|
 | `dist/Harald.info` | `Harald.png` + `Harald.info.src` | tool (stack 32768, no tooltypes), ColorIcon + classic fallback; installed beside `Prefs/Harald` |
+| `dist/HaraldAudioCX.info` | `Harald.png` + `HaraldAudioCX.info.src` | tool (stack 32768; tooltypes `DONOTWAIT`, `CX_PRIORITY`, `CX_POPKEY`, `CX_POPUP`, `DEVICE` and `PLAYER` disabled in parentheses, and an `APP` for each player known), installed beside `Tools/HaraldAudioCX`. The committed file was made on an Amiga from `Harald.info` with these tooltypes, not yet by this pipeline |
 
 `Harald.png` is drawn by `draw_harald.py`: a blue key cap with a white H. It is original art
 for this project (MPL-2.0) and deliberately not the Bluetooth logo, which Harald does not use.

@@ -29,3 +29,13 @@ set(HARALD_AUDIO_SOURCES
 set(HARALD_PLAYER_SOURCES
     ${CMAKE_CURRENT_LIST_DIR}/player.c
 )
+
+# Who is told of what: the service's subscribers (audio/notify.h).
+set(HARALD_NOTIFY_SOURCES
+    ${CMAKE_CURRENT_LIST_DIR}/notify.c
+)
+
+# When the sink's battery level is read (audio/battery.h).
+set(HARALD_BATTERY_SOURCES
+    ${CMAKE_CURRENT_LIST_DIR}/battery.c
+)

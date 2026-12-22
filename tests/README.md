@@ -69,6 +69,12 @@ does what the script says, and time moved by hand; every call either makes is pr
 The `hfp` fixture runs it; `logic/hfpsupport.py` builds and reads RFCOMM frames and control messages
 (RFCOMM 1.2, TS 07.10) and the AT command lines and results (HFP 1.10) from the specifications.
 
+`logic/audiocx.c` is LogicAudioCx: what the audio service tells programs and HaraldAudioCX's players,
+three portable parts side by side: the subscribers (`audio/notify.h`: who is told of what, with the
+messages each holds), the battery reading's schedule (`audio/battery.h`, time moved by hand) and the
+players' file (`audiocx/players.h`). Every call a part makes is printed after its step. The `audiocx`
+fixture runs it; the tests are `logic/test_audiocx.py`.
+
 `logic/player.c` is LogicPlayer: the player (`audio/player.h`, with the encoder and the media packets
 of the audio source) and a platform send function whose answer (done, full or failed) the script
 gives. Sound goes in as hex; every packet the player handed the platform is printed whole after the

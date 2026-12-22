@@ -268,6 +268,37 @@
 )
 
 ;==========================================================================
+; HaraldAudioCX, with its icon -> SYS:Tools/   (optional)
+;==========================================================================
+(complete 70)
+(if (askbool
+        (prompt "Install HaraldAudioCX?\n\n"
+                "A small window for a wireless speaker or headphones: the volume, how well "
+                "the device is received and its battery level. The device's play, pause and "
+                "skip buttons are handed on to your player (LumiAMP, AmigaAMP).")
+        (help "HaraldAudioCX is a commodity. It goes into SYS:Tools; drag its "
+              "icon to SYS:WBStartup to have it at every boot. Its tooltypes choose the "
+              "device (DEVICE), the player (PLAYER) and the key that hides and shows the "
+              "window (CX_POPKEY), and list the players (APP). It needs MUI 3.8 or newer "
+              "and the sound driver.")
+        (default 1))
+    (
+        (P_copyver "Tools/HaraldAudioCX" "SYS:Tools" "HaraldAudioCX"
+            (cat "HaraldAudioCX shows a wireless speaker's volume, signal and battery, and "
+                 "hands its buttons on to your player. It needs MUI 3.8 or newer.\n\n"))
+        ; The icon has no version. One that is there stays: its tooltypes are the user's.
+        (if (= (exists "SYS:Tools/HaraldAudioCX.info" (noreq)) 0)
+            (copyfiles
+                (prompt "Installing HaraldAudioCX's icon into SYS:Tools/")
+                (help @copyfiles-help)
+                (source "Tools/HaraldAudioCX.info")
+                (dest "SYS:Tools")
+            )
+        )
+    )
+)
+
+;==========================================================================
 ; The SDK, for programmers (optional)
 ;==========================================================================
 (complete 75)

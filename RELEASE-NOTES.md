@@ -30,6 +30,13 @@ Tested on a CM4 PiStorm, with a Realtek RTL8761B USB adapter and with the CM4's 
 * **Headphones:** sound from any program that plays through AHI, with the AHI mode
   `Harald:HiFi 16 bit stereo++`. The volume is the headphones' own: change it on them or with
   the slider the Prefs program shows for them.
+* **A speaker at a glance (`SYS:Tools/HaraldAudioCX`):** a small window with the
+  speaker's volume, how well it is received and its battery level, read every ten minutes
+  from a speaker that tells it the way hands-free devices do. The speaker's play/pause button
+  pauses and resumes the player, and the window's own buttons go to the previous and the next
+  piece, play or pause, and mute (LumiAMP and AmigaAMP were tried). Its settings are its
+  icon's tooltypes. A speaker that is switched off and on while a player plays is played to
+  again by itself.
 * **The `harald` command** in the Shell: `start`, `stop`, `list`, `pair`, `services`, `gatt`,
   and `trace`, which records the traffic to a file for a bug report.
 * **The SDK** (optional): the headers and the FD file of `harald.library`, for programs that

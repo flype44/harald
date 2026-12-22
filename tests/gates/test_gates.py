@@ -13,8 +13,8 @@ pytestmark = pytest.mark.gates
 
 TESTS = Path(__file__).resolve().parents[1]
 ROOT = TESTS.parent
-FOLDERS = ("agent", "audio", "core", "hfp", "hid", "library", "include", "host", "prefs", "tools", "transport", "tests/logic",
-           "tests/rig")
+FOLDERS = ("agent", "audio", "audiocx", "core", "hfp", "hid", "library", "include", "host", "prefs", "tools",
+           "transport", "tests/logic", "tests/rig")
 INHERITED = "0.0:"                 # no code predates the gate, so no ceiling is inherited
 COMPLEXITY_LIMIT = 10              # without an entry in complexity-allow.txt
 COMPLEXITY_ALLOWED = 15            # the highest ceiling an entry gives
@@ -36,7 +36,8 @@ def items() -> list[trace.Item]:
     bringup = (ROOT / "core" / "bringup.c").read_text()
     listed += [trace.Item("bring-up commands", name)
                for name in re.findall(r"^    \{(HCI_\w+),", bringup, re.M) if name != "HCI_NO_OPERATION"]
-    return listed + hid_items() + audio_items() + remote_items() + player_items() + transport_items() + hfp_items()
+    return (listed + hid_items() + audio_items() + remote_items() + player_items() + transport_items() + hfp_items()
+            + audiocx_items())
 
 
 def hid_items() -> list[trace.Item]:
@@ -107,6 +108,21 @@ def hfp_items() -> list[trace.Item]:
         listed += [trace.Item(f"{prefix} ops", f"{ops}.{op}")
                    for op in re.findall(r"^    \w+ \(\*(\w+)\)\(APTR context", header, re.M)]
         listed += [trace.Item(f"{prefix} notices", item) for item in re.findall(rf"^    ({notice}_\w+),", header, re.M)]
+    return listed
+
+
+def audiocx_items() -> list[trace.Item]:
+    """What the tests must cover of what the audio service tells programs and of HaraldAudioCX's portable part: the
+    calls of the subscribers, of the battery reading's schedule and of the players, and the calls they make."""
+    listed = []
+    for path, prefix, ops in (("audio/notify.h", "notify", "NotifyOps"), ("audio/battery.h", "battery", "BatteryOps"),
+                              ("audiocx/players.h", "players", None), ("audiocx/view.h", "view", None)):
+        header = (ROOT / path).read_text()
+        listed += [trace.Item(f"{prefix} calls", call)
+                   for call in re.findall(rf"^\w[\w \*]*?\b({prefix}_\w+)\(", header, re.M)]
+        if ops is not None:
+            listed += [trace.Item(f"{prefix} ops", f"{ops}.{name}")
+                       for name in re.findall(r"^    \w+ \(\*(\w+)\)\(APTR context", header, re.M)]
     return listed
 
 

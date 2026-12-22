@@ -39,6 +39,7 @@ ICONTOOL = os.environ.get("ICONTOOL", os.path.normpath(os.path.join(ROOT, "..", 
 ICONS = [
     ("dist/icons/Harald.png", "dist/icons/Harald.info.src", "dist/Harald.info"),
     ("dist/icons/Harald.png", "dist/icons/installer.info.src", "dist/Install-Harald.info"),
+    ("dist/icons/Harald.png", "dist/icons/HaraldAudioCX.info.src", "dist/HaraldAudioCX.info"),
 ]
 
 

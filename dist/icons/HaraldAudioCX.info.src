@@ -1,0 +1,13 @@
+TYPE  = TOOL
+# the MUI program swaps to this size itself when started with less
+STACK = 32768
+TOOLTYPES = DONOTWAIT
+TOOLTYPE = CX_PRIORITY=0
+TOOLTYPE = CX_POPKEY=ctrl lalt b
+TOOLTYPE = CX_POPUP=YES
+# disabled, for the user to fill in: the speaker shown and the player the buttons go to
+TOOLTYPE = (DEVICE=aa:bb:cc:dd:ee:ff)
+TOOLTYPE = (PLAYER=LumiAMP)
+# the players known: a name, the ARexx port, and the command for each button
+TOOLTYPE = APP=LumiAMP LUMIAMP PLAY=RESUME PAUSE=PAUSE STOP=STOP NEXT=NEXT PREVIOUS=PREV TOGGLE=PAUSETOGGLE MUTE="MUTE TOGGLE"
+TOOLTYPE = APP=AmigaAMP AMIGAAMP PLAY=PLAY PAUSE=PAUSE STOP=STOP NEXT=NEXT PREVIOUS=PREVIOUS TOGGLE=PAUSE

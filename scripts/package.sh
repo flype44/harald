@@ -32,6 +32,7 @@ REQUIRED=(
 	DEVS/Harald/Services/HaraldHID DEVS/Harald/Services/HaraldAgent DEVS/Harald/Services/HaraldAudio
 	DEVS/AHI/harald.audio DEVS/AudioModes/HARALD
 	Prefs/Harald Prefs/Harald.info
+	Tools/HaraldAudioCX Tools/HaraldAudioCX.info
 	SDK/FD/harald_lib.fd
 	SDK/include/libraries/harald.h SDK/include/clib/harald_protos.h
 	SDK/include/proto/harald.h SDK/include/inline/harald.h SDK/include/pragmas/harald_pragmas.h

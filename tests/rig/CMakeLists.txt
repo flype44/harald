@@ -25,3 +25,8 @@ add_executable(PinPeek PinPeek.c)
 target_compile_options(PinPeek PRIVATE -O2 ${HARALD_WARNINGS})
 target_link_options(PinPeek PRIVATE -s)
 target_link_libraries(PinPeek PRIVATE Emu68Common::common)
+
+add_executable(AudioWatch AudioWatch.c ${PROJECT_SOURCE_DIR}/audio/control.c)
+target_compile_options(AudioWatch PRIVATE -O2 ${HARALD_WARNINGS})
+target_link_options(AudioWatch PRIVATE -s)
+target_include_directories(AudioWatch PRIVATE ${PROJECT_SOURCE_DIR})

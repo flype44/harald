@@ -76,3 +76,11 @@ emu68_logic_program(LogicHfp
     SOURCES hfp.c ${HARALD_HFP_LOGIC_SOURCES}
     INCLUDES ${PROJECT_SOURCE_DIR}
     OPTIONS ${HARALD_WARNINGS})
+
+# What the audio service tells programs (audio/notify.c), when it reads the battery (audio/battery.c), and
+# HaraldAudioCX's players (audiocx/players.c).
+emu68_logic_program(LogicAudioCx
+    SOURCES audiocx.c ${PROJECT_SOURCE_DIR}/audio/notify.c ${PROJECT_SOURCE_DIR}/audio/battery.c
+        ${PROJECT_SOURCE_DIR}/audiocx/players.c ${PROJECT_SOURCE_DIR}/audiocx/view.c
+    INCLUDES ${PROJECT_SOURCE_DIR}
+    OPTIONS ${HARALD_WARNINGS})
